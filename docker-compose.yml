@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=mysql://hubfy_user:hubfy_password@mysql:3306/hubfy_tasks
+      - JWT_SECRET=super-secret-jwt-key-change-in-production
+      - JWT_EXPIRES_IN=7d
+      - NEXTAUTH_URL=http://localhost:3000
+      - NEXTAUTH_SECRET=nextauth-secret-change-in-production
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - hubfy-network
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=root_password
+      - MYSQL_DATABASE=hubfy_tasks
+      - MYSQL_USER=hubfy_user
+      - MYSQL_PASSWORD=hubfy_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+    networks:
+      - hubfy-network
+
+volumes:
+  mysql_data:
+
+networks:
+  hubfy-network:
+    driver: bridge
